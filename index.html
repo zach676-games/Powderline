@@ -74,7 +74,18 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
 .buy{margin-top:auto;background:rgba(255,255,255,.12);font-weight:600;padding:0 12px;white-space:nowrap}
 .buy.go2{background:var(--bib);color:#fff}.buy.on{background:transparent;border:1px solid rgba(255,255,255,.25);color:#b9cde2}
 .buy:disabled{cursor:default}
-#admin{z-index:8}#auth{z-index:9}
+#admin{z-index:8}
+.panel.adm{width:min(780px,100%)}
+.plist{display:grid;gap:6px;max-height:210px;overflow:auto;margin-bottom:14px;padding:2px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;background:rgba(255,255,255,.07);padding:8px 12px;gap:0 12px}
+.prow b{font-size:16px;overflow:hidden;text-overflow:ellipsis}.prow span{font-size:13px;color:#b9cde2}
+.prow em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:20px}
+.prow.on{outline:2px solid var(--bib);background:rgba(255,90,31,.12)}.prow.ban b{text-decoration:line-through;color:#ffb4a1}
+.pn{font:800 28px/1 "Barlow Condensed",sans-serif}
+.pgear{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px;margin-bottom:10px}
+.pgear fieldset{border:1px solid rgba(255,255,255,.15);border-radius:8px;margin:0;padding:4px 12px 8px}.pgear legend{font-weight:600;padding:0 6px}
+.pgear .tog{min-height:36px;font-size:14px}.pgear input:disabled{opacity:.5}
+.danger{color:#ffb4a1}.ghost:disabled{opacity:.45;cursor:not-allowed}#auth{z-index:9}
 #auth .lbl{margin-top:12px}#auth .tog{margin-top:6px}
 .acct{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#c9dbee}.acct .small{display:inline-block;margin:0}
 #admin .row{margin-bottom:10px}
@@ -186,22 +197,28 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
  <p class="note">Accounts are saved in this browser, so each person on this device gets their own progress.</p>
 </div></div>
 
-<div id="admin" class="ov" hidden><div class="panel">
- <h1>Admin</h1>
- <div>
-  <p class="note" style="margin:0 0 10px">Only you see this panel. Changes apply to the signed-in player <b id="aacct"></b>.</p>
-  <div class="mapline"><span>Wallet</span><b class="money" id="acash">$0</b></div>
-  <div class="row"><button class="ghost" data-add="10000">+$10,000</button><button class="ghost" data-add="100000">+$100,000</button><button class="ghost" data-add="1000000">+$1,000,000</button></div>
-  <form id="aset" class="row"><input id="aamt" type="number" min="0" step="1" inputmode="numeric" placeholder="Exact amount" aria-label="Exact amount"><button class="ghost">Set money</button></form>
-  <div class="row"><button class="ghost" id="aunlock">Unlock all gear and maps</button><button class="ghost" id="amax">Max all upgrades</button></div>
-  <h3 class="ah">Cheats <small>(this session only)</small></h3>
-  <label class="tog"><input type="checkbox" id="cgod"> No crashes</label>
-  <label class="tog"><input type="checkbox" id="cgrav"> Moon gravity: much bigger air</label>
-  <label class="tog"><input type="checkbox" id="cslow"> Slow motion</label>
-  <label class="tog">Speed boost <input type="range" id="cspd" min="1" max="3" step="0.25" value="1"> <b id="cspdv">1×</b></label>
-  <div class="row"><button class="ghost" id="areset">Reset this account’s progress</button></div>
-  <button class="go" id="aclose">Done</button>
+<div id="admin" class="ov" hidden><div class="panel adm">
+ <div class="shead"><h1>Admin</h1><span class="note" id="pcount"></span></div>
+ <p class="note" style="margin:0 0 10px">Players with an account in this browser. Pick one to manage it.</p>
+ <div class="plist" id="plist"></div>
+ <div id="pdet">
+  <div class="mapline"><b class="pn" id="pname"></b><b class="money" id="acash">$0</b></div>
+  <p class="note" id="pinfo" style="margin:0 0 10px"></p>
+  <h3 class="ah">Money</h3>
+  <div class="row"><button class="ghost" type="button" data-add="10000">+$10,000</button><button class="ghost" type="button" data-add="100000">+$100,000</button><button class="ghost" type="button" data-add="1000000">+$1,000,000</button></div>
+  <form id="aset" class="row"><input id="aamt" type="number" min="0" step="1" inputmode="numeric" placeholder="Amount" aria-label="Amount"><button class="ghost" data-act="give">Give</button><button class="ghost" data-act="take">Take away</button><button class="ghost" data-act="set">Set to</button></form>
+  <h3 class="ah">Gear and maps <small>(tick to give, untick to take away)</small></h3>
+  <div class="pgear" id="pgear"></div>
+  <div class="row"><button class="ghost" type="button" id="aunlock">Give everything</button><button class="ghost" type="button" id="atake">Take everything</button><button class="ghost" type="button" id="amax">Max upgrades</button><button class="ghost" type="button" id="aclr">Clear upgrades</button></div>
+  <h3 class="ah">Account</h3>
+  <div class="row"><button class="ghost danger" type="button" id="pban">Ban player</button><button class="ghost danger" type="button" id="areset">Reset account</button></div>
  </div>
+ <h3 class="ah">Cheats <small>(this device, until you reload)</small></h3>
+ <label class="tog"><input type="checkbox" id="cgod"> No crashes</label>
+ <label class="tog"><input type="checkbox" id="cgrav"> Moon gravity: much bigger air</label>
+ <label class="tog"><input type="checkbox" id="cslow"> Slow motion</label>
+ <label class="tog">Speed boost <input type="range" id="cspd" min="1" max="3" step="0.25" value="1"> <b id="cspdv">1×</b></label>
+ <button class="go" id="aclose" style="margin-top:12px">Done</button>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -239,7 +256,7 @@ function cleanSave(v){const d=DEF();if(!v||typeof v!=='object')return d;const o=
 let save=DEF(),cur='',ACC={users:{},last:'',stay:false};
 try{const a=JSON.parse(localStorage.getItem('powderline-accounts'));if(a&&a.users&&typeof a.users==='object')ACC={users:a.users,last:a.last||'',stay:!!a.stay};}catch(e){}
 function storeAcc(){try{localStorage.setItem('powderline-accounts',JSON.stringify(ACC));}catch(e){}}
-function persist(){if(!cur||!ACC.users[cur])return;ACC.users[cur].save=save;storeAcc();}
+function persist(){if(!cur||!ACC.users[cur])return;ACC.users[cur].save=save;ACC.users[cur].seen=Date.now();storeAcc();}
 let MAP=MAPS.find(m=>m.id===save.map)||MAPS[0],L=MAP.L,TW=MAP.TW;
 let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -724,18 +741,41 @@ const CH={god:false,grav:1,slow:false,speed:1};let isAdmin=false,ownerView=false
 const OWNER={key:'zachdagoat',name:'zachdagoat',salt:'733b70d8696df27dcafc8b75',hash:'6ccfee27adea33be5ef05f98d3263d90bae88cc24188fe22b747e40d42947aa1'};
 function setAdmin(){isAdmin=ownerView||adminLogin;$('badmin').hidden=!isAdmin;$('padmin').hidden=!isAdmin;if(!isAdmin)$('admin').hidden=true;}
 (async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const u=await claude.use('user');if(u&&await u.isOwner()){ownerView=true;setAdmin();}}catch(e){}})();
-function adminSync(){$('acash').textContent='$'+save.cash.toLocaleString();$('aacct').textContent=cur?ACC.users[cur].name:'nobody';persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}
-function openAdmin(){if(!isAdmin)return;$('admin').hidden=false;adminSync();}
+let selKey='';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE=['ski0','board0','valley'];
+function tgtSave(k){const u=ACC.users[k];if(!u)return null;if(k===cur)return save;u.save=cleanSave(u.save);return u.save;}
+function commit(k){if(k===cur){persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}else storeAcc();renderAdmin();}
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
+function renderAdmin(){const keys=Object.keys(ACC.users).sort((a,b)=>(a===cur?-1:b===cur?1:(ACC.users[b].seen||0)-(ACC.users[a].seen||0)));if(!ACC.users[selKey])selKey=cur||keys[0]||'';
+ $('pcount').textContent=keys.length===1?'1 player':keys.length+' players';
+ $('plist').innerHTML=keys.length?keys.map(k=>{const u=ACC.users[k],sv=k===cur?save:cleanSave(u.save);return`<button type="button" class="prow${k===selKey?' on':''}${u.banned?' ban':''}" data-k="${esc(k)}"><b>${esc(u.name)}</b><span>${k===cur?'Playing now':'Last played '+ago(u.seen)}${u.banned?' · Banned':''}${k===OWNER.key?' · Owner':''}</span><em class="money">$${sv.cash.toLocaleString()}</em></button>`;}).join(''):'<p class="note">No accounts on this device yet.</p>';
+ const u=ACC.users[selKey];$('pdet').hidden=!u;if(!u)return;const sv=tgtSave(selKey);
+ $('pname').textContent=u.name;$('acash').textContent='$'+sv.cash.toLocaleString();
+ $('pinfo').textContent=`${u.banned?'BANNED · ':''}Created ${u.created?new Date(u.created).toLocaleDateString():'before accounts'} · ${sv.own.filter(x=>!BASE.includes(x)).length} items owned · Base wax ${sv.wax}/5 · Tuck training ${sv.tuck}/5`;
+ $('pgear').innerHTML=[['Skis',GEAR.ski],['Snowboards',GEAR.board],['Maps',MAPS]].map(([t,list])=>`<fieldset><legend>${t}</legend>${list.map(it=>`<label class="tog"><input type="checkbox" data-own="${it.id}" ${sv.own.includes(it.id)?'checked':''} ${BASE.includes(it.id)?'disabled':''}> ${esc(it.name)}</label>`).join('')}</fieldset>`).join('');
+ $('pban').textContent=u.banned?'Unban player':'Ban player';$('pban').disabled=selKey===OWNER.key;$('pban').title=selKey===OWNER.key?'The owner account can’t be banned':'';}
+function adminSync(){renderAdmin();}
+function openAdmin(){if(!isAdmin)return;selKey=cur;$('admin').hidden=false;renderAdmin();}
 $('badmin').onclick=openAdmin;$('padmin').onclick=openAdmin;
-for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{save.cash+=+b.dataset.add;adminSync();};
-$('aset').addEventListener('submit',e=>{e.preventDefault();const v=Math.floor(+$('aamt').value);if(Number.isFinite(v)&&v>=0){save.cash=Math.min(v,1e12);adminSync();$('aamt').value='';}});
-$('aunlock').onclick=()=>{for(const it of[...GEAR.ski,...GEAR.board,...MAPS])if(!save.own.includes(it.id))save.own.push(it.id);adminSync();$('aunlock').textContent='Everything unlocked';};
-$('amax').onclick=()=>{for(const u of UPG)save[u.id]=u.cost.length;adminSync();$('amax').textContent='Upgrades maxed';};
 $('cgod').onchange=e=>{CH.god=e.target.checked;};$('cgrav').onchange=e=>{CH.grav=e.target.checked?0.35:1;};$('cslow').onchange=e=>{CH.slow=e.target.checked;};
 $('cspd').oninput=e=>{CH.speed=+e.target.value;$('cspdv').textContent=CH.speed+'×';applyGear();};
-let resetArm=false;$('areset').onclick=()=>{if(!resetArm){resetArm=true;$('areset').textContent='Click again to erase this account’s progress';setTimeout(()=>{resetArm=false;$('areset').textContent='Reset this account’s progress';},4000);return;}
- resetArm=false;$('areset').textContent='Progress reset';save=DEF();adminSync();if(MAP.id!=='valley'){$('admin').hidden=true;toMenu();loadMap('valley');}};
-$('aclose').onclick=()=>{$('admin').hidden=true;$('aunlock').textContent='Unlock all gear and maps';$('amax').textContent='Max all upgrades';};
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){selKey=b.dataset.k;renderAdmin();}});
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;sv.cash=Math.min(sv.cash+ +b.dataset.add,1e12);commit(selKey);};
+$('aset').addEventListener('submit',e=>{e.preventDefault();const act=(e.submitter&&e.submitter.dataset.act)||'give',v=Math.floor(+$('aamt').value),sv=tgtSave(selKey);if(!sv||!Number.isFinite(v)||v<0)return;
+ sv.cash=act==='take'?Math.max(0,sv.cash-v):act==='set'?Math.min(v,1e12):Math.min(sv.cash+v,1e12);$('aamt').value='';commit(selKey);});
+function dropMap(sv,id){if(sv.map===id){sv.map='valley';if(selKey===cur&&MAP.id===id){$('admin').hidden=true;toMenu();loadMap('valley');}}}
+$('pgear').addEventListener('change',e=>{const id=e.target.dataset.own,sv=tgtSave(selKey);if(!id||!sv)return;
+ if(e.target.checked){if(!sv.own.includes(id))sv.own.push(id);}else{sv.own=sv.own.filter(x=>x!==id);for(const g of['ski','board'])if(sv.eq[g]===id)sv.eq[g]=g+'0';dropMap(sv,id);}commit(selKey);});
+$('aunlock').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const it of[...GEAR.ski,...GEAR.board,...MAPS])if(!sv.own.includes(it.id))sv.own.push(it.id);commit(selKey);};
+$('atake').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;const m=sv.map;sv.own=BASE.slice();sv.eq={ski:'ski0',board:'board0'};if(m!=='valley')dropMap(sv,m);commit(selKey);};
+$('amax').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const u of UPG)sv[u.id]=u.cost.length;commit(selKey);};
+$('aclr').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const u of UPG)sv[u.id]=0;commit(selKey);};
+$('pban').onclick=()=>{const k=selKey,u=ACC.users[k];if(!u||k===OWNER.key)return;u.banned=!u.banned;storeAcc();if(u.banned&&k===cur){$('admin').hidden=true;signOut();$('aerr2').textContent='That account has been banned.';}else renderAdmin();};
+let resetArm=false;$('areset').onclick=()=>{if(!resetArm){resetArm=true;$('areset').textContent='Click again to reset';setTimeout(()=>{resetArm=false;$('areset').textContent='Reset account';},4000);return;}
+ resetArm=false;$('areset').textContent='Reset account';const k=selKey,u=ACC.users[k];if(!u)return;
+ if(k===cur){const m=MAP.id;save=DEF();u.save=save;commit(k);if(m!=='valley'){$('admin').hidden=true;toMenu();loadMap('valley');}}else{u.save=DEF();commit(k);}};
+$('aclose').onclick=()=>{$('admin').hidden=true;};
 
 /* ---------- player accounts ---------- */
 const enc=t=>new TextEncoder().encode(t);
@@ -744,7 +784,7 @@ async function hashPw(pw,salt){try{if(crypto&&crypto.subtle){const k=await crypt
 let authMode='in';
 function setAuthMode(m){authMode=m;for(const b of document.querySelectorAll('#auth .tabs button'))b.classList.toggle('on',b.dataset.m===m);$('pw2w').hidden=m!=='new';$('asub').textContent=m==='new'?'Create account':'Sign in';$('pw').autocomplete=m==='new'?'new-password':'current-password';$('aerr2').textContent='';}
 for(const b of document.querySelectorAll('#auth .tabs button'))b.onclick=()=>setAuthMode(b.dataset.m);
-function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;ACC.last=key;storeAcc();$('auth').hidden=true;$('who').textContent=u.name;
+function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;u.seen=Date.now();ACC.last=key;storeAcc();$('auth').hidden=true;$('who').textContent=u.name;
  applyGear();hudScore();updMenu();if(save.map!==MAP.id)loadMap(save.map);}
 function signOut(){persist();cur='';adminLogin=false;setAdmin();ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
  if(mode==='play')toMenu();$('pw').value='';$('pw2').value='';setAuthMode('in');$('auth').hidden=false;}
@@ -758,11 +798,11 @@ $('aform').addEventListener('submit',async e=>{e.preventDefault();const name=$('
    ACC.users[key]={name,salt,hash:await hashPw(pw,salt),save:start,created:Date.now()};}
   else if(key===OWNER.key){if(await hashPw(pw,OWNER.salt)!==OWNER.hash){err.textContent='Wrong username or password.';return;}
    const old=ACC.users[key];ACC.users[key]={name:OWNER.name,salt:OWNER.salt,hash:OWNER.hash,save:old&&old.save||DEF(),created:old&&old.created||Date.now()};adminLogin=true;setAdmin();}
-  else{const u=ACC.users[key];if(!u||await hashPw(pw,u.salt)!==u.hash){err.textContent='Wrong username or password.';return;}}
+  else{const u=ACC.users[key];if(!u||await hashPw(pw,u.salt)!==u.hash){err.textContent='Wrong username or password.';return;}if(u.banned){err.textContent='That account has been banned.';return;}}
   ACC.stay=key===OWNER.key?false:$('stay').checked;$('pw').value='';$('pw2').value='';signIn(key);}
  finally{btn.disabled=false;}});
 $('signout').onclick=signOut;
-{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last]&&ACC.last!==OWNER.key)setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
+{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last]&&!ACC.users[ACC.last].banned&&ACC.last!==OWNER.key)setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
 
 /* ---------- loop ---------- */
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();curFov=0;}

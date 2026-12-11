@@ -30,4 +30,4 @@ On rails and boxes, hold `A`/`D` to slide sideways and `W`/`S` to press, and pop
 - Shop with speed upgrades and five ski and five snowboard models, each with its own stats
 - Chase cam and helmet cam, snow spray, tracks in the snow, wind and edge sounds
 - Player accounts with a username and password. Each account keeps its own money, gear and best scores, saved in that browser
-- An admin panel that only the game's owner can open
+- An owner-only admin panel. It lists the accounts in this browser and can give or take money, gear and maps, ban or unban players, and reset accounts
