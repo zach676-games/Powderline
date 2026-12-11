@@ -189,7 +189,7 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
 <div id="admin" class="ov" hidden><div class="panel">
  <h1>Admin</h1>
  <div>
-  <p class="note" style="margin:0 0 10px">Only you see this panel: it checks that you own this page. Changes apply to the signed-in player <b id="aacct"></b>.</p>
+  <p class="note" style="margin:0 0 10px">Only you see this panel. Changes apply to the signed-in player <b id="aacct"></b>.</p>
   <div class="mapline"><span>Wallet</span><b class="money" id="acash">$0</b></div>
   <div class="row"><button class="ghost" data-add="10000">+$10,000</button><button class="ghost" data-add="100000">+$100,000</button><button class="ghost" data-add="1000000">+$1,000,000</button></div>
   <form id="aset" class="row"><input id="aamt" type="number" min="0" step="1" inputmode="numeric" placeholder="Exact amount" aria-label="Exact amount"><button class="ghost">Set money</button></form>
@@ -720,8 +720,10 @@ $('sclose').onclick=()=>{$('shop').hidden=true;};
 $('bshop').onclick=openShop;$('pshop').onclick=openShop;$('fshop').onclick=openShop;
 
 /* ---------- admin (owner only) ---------- */
-const CH={god:false,grav:1,slow:false,speed:1};let isAdmin=false;
-(async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const u=await claude.use('user');if(u&&await u.isOwner()){isAdmin=true;$('badmin').hidden=false;$('padmin').hidden=false;}}catch(e){}})();
+const CH={god:false,grav:1,slow:false,speed:1};let isAdmin=false,ownerView=false,adminLogin=false;
+const OWNER={key:'zachdagoat',name:'zachdagoat',salt:'733b70d8696df27dcafc8b75',hash:'6ccfee27adea33be5ef05f98d3263d90bae88cc24188fe22b747e40d42947aa1'};
+function setAdmin(){isAdmin=ownerView||adminLogin;$('badmin').hidden=!isAdmin;$('padmin').hidden=!isAdmin;if(!isAdmin)$('admin').hidden=true;}
+(async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const u=await claude.use('user');if(u&&await u.isOwner()){ownerView=true;setAdmin();}}catch(e){}})();
 function adminSync(){$('acash').textContent='$'+save.cash.toLocaleString();$('aacct').textContent=cur?ACC.users[cur].name:'nobody';persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}
 function openAdmin(){if(!isAdmin)return;$('admin').hidden=false;adminSync();}
 $('badmin').onclick=openAdmin;$('padmin').onclick=openAdmin;
@@ -744,21 +746,23 @@ function setAuthMode(m){authMode=m;for(const b of document.querySelectorAll('#au
 for(const b of document.querySelectorAll('#auth .tabs button'))b.onclick=()=>setAuthMode(b.dataset.m);
 function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;ACC.last=key;storeAcc();$('auth').hidden=true;$('who').textContent=u.name;
  applyGear();hudScore();updMenu();if(save.map!==MAP.id)loadMap(save.map);}
-function signOut(){persist();cur='';ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
+function signOut(){persist();cur='';adminLogin=false;setAdmin();ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
  if(mode==='play')toMenu();$('pw').value='';$('pw2').value='';setAuthMode('in');$('auth').hidden=false;}
 $('aform').addEventListener('submit',async e=>{e.preventDefault();const name=$('un').value.trim(),key=name.toLowerCase(),pw=$('pw').value,err=$('aerr2');err.textContent='';
  if(!/^[A-Za-z0-9_-]{3,16}$/.test(name)){err.textContent='Usernames are 3 to 16 letters, numbers, _ or -.';return;}
  const btn=$('asub');btn.disabled=true;
- try{if(authMode==='new'){if(ACC.users[key]){err.textContent='That username is taken on this device. Pick another or sign in.';return;}
+ try{if(authMode==='new'){if(ACC.users[key]||key===OWNER.key){err.textContent='That username is taken. Pick another, or sign in if it’s yours.';return;}
    if(pw.length<6){err.textContent='Use a password of at least 6 characters.';return;}if(pw!==$('pw2').value){err.textContent='The two passwords don’t match.';return;}
    const salt=Array.from(crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(4)):[Math.random()*1e9|0],x=>x.toString(36)).join('');
    let start=DEF();if(!Object.keys(ACC.users).length){try{const old=JSON.parse(localStorage.getItem('powderline-save'));if(old)start=cleanSave(old);}catch(e2){}}
    ACC.users[key]={name,salt,hash:await hashPw(pw,salt),save:start,created:Date.now()};}
+  else if(key===OWNER.key){if(await hashPw(pw,OWNER.salt)!==OWNER.hash){err.textContent='Wrong username or password.';return;}
+   const old=ACC.users[key];ACC.users[key]={name:OWNER.name,salt:OWNER.salt,hash:OWNER.hash,save:old&&old.save||DEF(),created:old&&old.created||Date.now()};adminLogin=true;setAdmin();}
   else{const u=ACC.users[key];if(!u||await hashPw(pw,u.salt)!==u.hash){err.textContent='Wrong username or password.';return;}}
-  ACC.stay=$('stay').checked;$('pw').value='';$('pw2').value='';signIn(key);}
+  ACC.stay=key===OWNER.key?false:$('stay').checked;$('pw').value='';$('pw2').value='';signIn(key);}
  finally{btn.disabled=false;}});
 $('signout').onclick=signOut;
-{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last])setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
+{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last]&&ACC.last!==OWNER.key)setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
 
 /* ---------- loop ---------- */
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();curFov=0;}
