@@ -29,5 +29,9 @@ On rails and boxes, hold `A`/`D` to slide sideways and `W`/`S` to press, and pop
 - Trick naming and scoring with combos, switch tricks, and doubles and triples
 - Shop with speed upgrades and five ski and five snowboard models, each with its own stats
 - Chase cam and helmet cam, snow spray, tracks in the snow, wind and edge sounds
-- Player accounts with a username and password. Each account keeps its own money, gear and best scores, saved in that browser
-- An owner-only admin panel. It lists the accounts in this browser and can give or take money, gear and maps, ban or unban players, and reset accounts
+- Online player accounts (Firebase) with a username and password, so players can sign in on any device. If the online server can't be reached, accounts are saved in the browser instead
+- An owner-only admin panel that lists every player. It can give or take money, gear and maps (players get a message about it), ban or unban, reset and delete accounts
+
+## Firebase setup
+
+Accounts are stored in Cloud Firestore. Copy `firestore.rules` into **Firestore Database → Rules** in the Firebase console and click **Publish**. **Authentication → Email/Password** must be switched on.

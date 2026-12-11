@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'zachdagoat@powderline.game'; }
+
+    match /players/{uid} {
+      // Players can read their own account; the admin can read everyone.
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // A new player can only create their own account, matching their username.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.banned == false
+        && request.resource.data.key + '@powderline.game' == request.auth.token.email;
+      // Players can save their own progress but can't unban themselves or change their name.
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && resource.data.banned == false
+        && request.resource.data.banned == false
+        && request.resource.data.key == resource.data.key
+        && request.resource.data.name == resource.data.name);
+      // Only the admin can delete accounts.
+      allow delete: if isAdmin();
+    }
+  }
+}

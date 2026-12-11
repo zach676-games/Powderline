@@ -74,7 +74,8 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
 .buy{margin-top:auto;background:rgba(255,255,255,.12);font-weight:600;padding:0 12px;white-space:nowrap}
 .buy.go2{background:var(--bib);color:#fff}.buy.on{background:transparent;border:1px solid rgba(255,255,255,.25);color:#b9cde2}
 .buy:disabled{cursor:default}
-#admin{z-index:8}
+#admin{z-index:8}#notice{z-index:10}
+.nl{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}.nl li{background:rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;font-size:17px}
 .panel.adm{width:min(780px,100%)}
 .plist{display:grid;gap:6px;max-height:210px;overflow:auto;margin-bottom:14px;padding:2px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;background:rgba(255,255,255,.07);padding:8px 12px;gap:0 12px}
@@ -194,12 +195,14 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
   <p class="err" id="aerr2" role="alert"></p>
   <button class="go" id="asub">Sign in</button>
  </form>
- <p class="note">Accounts are saved in this browser, so each person on this device gets their own progress.</p>
+ <p class="note" id="authnote">Accounts are saved in this browser, so each person on this device gets their own progress.</p>
 </div></div>
+
+<div id="notice" class="ov" hidden><div class="panel"><h1>Message from <em>the admin</em></h1><ul class="nl" id="nlist"></ul><button class="go" id="nok">Nice!</button></div></div>
 
 <div id="admin" class="ov" hidden><div class="panel adm">
  <div class="shead"><h1>Admin</h1><span class="note" id="pcount"></span></div>
- <p class="note" style="margin:0 0 10px">Players with an account in this browser. Pick one to manage it.</p>
+ <p class="note" id="psrc" style="margin:0 0 10px"></p>
  <div class="plist" id="plist"></div>
  <div id="pdet">
   <div class="mapline"><b class="pn" id="pname"></b><b class="money" id="acash">$0</b></div>
@@ -211,7 +214,7 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
   <div class="pgear" id="pgear"></div>
   <div class="row"><button class="ghost" type="button" id="aunlock">Give everything</button><button class="ghost" type="button" id="atake">Take everything</button><button class="ghost" type="button" id="amax">Max upgrades</button><button class="ghost" type="button" id="aclr">Clear upgrades</button></div>
   <h3 class="ah">Account</h3>
-  <div class="row"><button class="ghost danger" type="button" id="pban">Ban player</button><button class="ghost danger" type="button" id="areset">Reset account</button></div>
+  <div class="row"><button class="ghost danger" type="button" id="pban">Ban player</button><button class="ghost danger" type="button" id="areset">Reset account</button><button class="ghost danger" type="button" id="adel">Delete account</button></div>
  </div>
  <h3 class="ah">Cheats <small>(this device, until you reload)</small></h3>
  <label class="tog"><input type="checkbox" id="cgod"> No crashes</label>
@@ -222,6 +225,9 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -256,7 +262,7 @@ function cleanSave(v){const d=DEF();if(!v||typeof v!=='object')return d;const o=
 let save=DEF(),cur='',ACC={users:{},last:'',stay:false};
 try{const a=JSON.parse(localStorage.getItem('powderline-accounts'));if(a&&a.users&&typeof a.users==='object')ACC={users:a.users,last:a.last||'',stay:!!a.stay};}catch(e){}
 function storeAcc(){try{localStorage.setItem('powderline-accounts',JSON.stringify(ACC));}catch(e){}}
-function persist(){if(!cur||!ACC.users[cur])return;ACC.users[cur].save=save;ACC.users[cur].seen=Date.now();storeAcc();}
+function persist(){if(CL.on){if(CL.uid)scheduleSync();return;}if(!cur||!ACC.users[cur])return;ACC.users[cur].save=save;ACC.users[cur].seen=Date.now();storeAcc();}
 let MAP=MAPS.find(m=>m.id===save.map)||MAPS[0],L=MAP.L,TW=MAP.TW;
 let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -744,38 +750,114 @@ function setAdmin(){isAdmin=ownerView||adminLogin;$('badmin').hidden=!isAdmin;$(
 let selKey='';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BASE=['ski0','board0','valley'];
-function tgtSave(k){const u=ACC.users[k];if(!u)return null;if(k===cur)return save;u.save=cleanSave(u.save);return u.save;}
-function commit(k){if(k===cur){persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}else storeAcc();renderAdmin();}
 const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
-function renderAdmin(){const keys=Object.keys(ACC.users).sort((a,b)=>(a===cur?-1:b===cur?1:(ACC.users[b].seen||0)-(ACC.users[a].seen||0)));if(!ACC.users[selKey])selKey=cur||keys[0]||'';
- $('pcount').textContent=keys.length===1?'1 player':keys.length+' players';
- $('plist').innerHTML=keys.length?keys.map(k=>{const u=ACC.users[k],sv=k===cur?save:cleanSave(u.save);return`<button type="button" class="prow${k===selKey?' on':''}${u.banned?' ban':''}" data-k="${esc(k)}"><b>${esc(u.name)}</b><span>${k===cur?'Playing now':'Last played '+ago(u.seen)}${u.banned?' · Banned':''}${k===OWNER.key?' · Owner':''}</span><em class="money">$${sv.cash.toLocaleString()}</em></button>`;}).join(''):'<p class="note">No accounts on this device yet.</p>';
- const u=ACC.users[selKey];$('pdet').hidden=!u;if(!u)return;const sv=tgtSave(selKey);
- $('pname').textContent=u.name;$('acash').textContent='$'+sv.cash.toLocaleString();
- $('pinfo').textContent=`${u.banned?'BANNED · ':''}Created ${u.created?new Date(u.created).toLocaleDateString():'before accounts'} · ${sv.own.filter(x=>!BASE.includes(x)).length} items owned · Base wax ${sv.wax}/5 · Tuck training ${sv.tuck}/5`;
+const nameOf=id=>{const it=[...GEAR.ski,...GEAR.board,...MAPS].find(i=>i.id===id);return it?it.name:id;};
+const money=v=>'$'+Math.round(v).toLocaleString();
+const meKey=()=>CL.on?CL.uid:cur;
+function rows(){if(CL.on)return Object.keys(CL.players).map(k=>{const d=CL.players[k]||{};return{k,name:d.name||'(no name)',seen:d.seen,banned:!!d.banned,created:d.created,owner:d.key===OWNER.key,sv:k===CL.uid?save:cleanSave(clone(d))};});
+ return Object.keys(ACC.users).map(k=>{const u=ACC.users[k];return{k,name:u.name,seen:u.seen,banned:!!u.banned,created:u.created,owner:k===OWNER.key,sv:k===cur?save:cleanSave(u.save)};});}
+function commit(k){if(k===cur){persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}else storeAcc();renderAdmin();}
+function notify(k,msg){if(k===OWNER.key)return;const u=ACC.users[k];if(!u)return;if(k===cur)showNotice([msg]);else{if(!Array.isArray(u.inbox))u.inbox=[];u.inbox.push({t:Date.now(),msg});storeAcc();}}
+function showNotice(msgs){const l=$('nlist');for(const m of msgs){const li=document.createElement('li');li.textContent=m;l.appendChild(li);}$('notice').hidden=false;}
+$('nok').onclick=()=>{$('notice').hidden=true;$('nlist').textContent='';};
+function adminErr(e){console.warn(e);$('pinfo').textContent='That didn’t save: '+(e&&e.code==='permission-denied'?'the Firebase rules don’t allow it. Check the rules are published.':'could not reach the game server.');}
+function renderAdmin(){const me=meKey(),rs=rows().sort((a,b)=>a.k===me?-1:b.k===me?1:(b.seen||0)-(a.seen||0));if(!rs.find(r=>r.k===selKey))selKey=me||(rs[0]&&rs[0].k)||'';
+ $('pcount').textContent=rs.length===1?'1 player':rs.length+' players';
+ $('psrc').textContent=CL.on?'Everyone who has signed up, on any device. Pick a player to manage them.':'Players with an account in this browser. Pick one to manage it.';
+ $('plist').innerHTML=rs.length?rs.map(r=>`<button type="button" class="prow${r.k===selKey?' on':''}${r.banned?' ban':''}" data-k="${esc(r.k)}"><b>${esc(r.name)}</b><span>${r.k===me?'You, playing now':'Last played '+ago(r.seen)}${r.banned?' · Banned':''}${r.owner?' · Owner':''}</span><em class="money">${money(r.sv.cash)}</em></button>`).join(''):'<p class="note">No players yet.</p>';
+ const r=rs.find(x=>x.k===selKey);$('pdet').hidden=!r;if(!r)return;const sv=r.sv;
+ $('pname').textContent=r.name;$('acash').textContent=money(sv.cash);
+ $('pinfo').textContent=`${r.banned?'BANNED · ':''}Joined ${r.created?new Date(r.created).toLocaleDateString():'a while ago'} · ${sv.own.filter(x=>!BASE.includes(x)).length} items owned · Base wax ${sv.wax}/5 · Tuck training ${sv.tuck}/5`;
  $('pgear').innerHTML=[['Skis',GEAR.ski],['Snowboards',GEAR.board],['Maps',MAPS]].map(([t,list])=>`<fieldset><legend>${t}</legend>${list.map(it=>`<label class="tog"><input type="checkbox" data-own="${it.id}" ${sv.own.includes(it.id)?'checked':''} ${BASE.includes(it.id)?'disabled':''}> ${esc(it.name)}</label>`).join('')}</fieldset>`).join('');
- $('pban').textContent=u.banned?'Unban player':'Ban player';$('pban').disabled=selKey===OWNER.key;$('pban').title=selKey===OWNER.key?'The owner account can’t be banned':'';}
+ $('pban').textContent=r.banned?'Unban player':'Ban player';$('pban').disabled=r.owner;$('adel').disabled=r.owner;}
 function adminSync(){renderAdmin();}
-function openAdmin(){if(!isAdmin)return;selKey=cur;$('admin').hidden=false;renderAdmin();}
+function openAdmin(){if(!isAdmin)return;selKey=meKey();$('admin').hidden=false;renderAdmin();}
+function adminEdit(k,fn,msg){const r=rows().find(x=>x.k===k);if(!r)return;
+ const fix=sv=>{for(const g of['ski','board'])if(!sv.own.includes(sv.eq[g]))sv.eq[g]=g+'0';if(!sv.own.includes(sv.map))sv.map='valley';};
+ if(CL.on){const sv=cleanSave(clone(CL.players[k]));fn(sv);fix(sv);const m=typeof msg==='function'?msg(sv):msg;
+  const up={cash:sv.cash,own:sv.own,eq:sv.eq,wax:sv.wax,tuck:sv.tuck,map:sv.map,best:sv.best};if(m&&!r.owner)up.inbox=CL.FV.arrayUnion({t:Date.now(),msg:m});
+  CL.players[k]={...CL.players[k],...clone(sv)};CL.db.collection('players').doc(k).update(up).catch(adminErr);renderAdmin();return;}
+ const u=ACC.users[k],sv=k===cur?save:(u.save=cleanSave(u.save));fn(sv);fix(sv);const m=typeof msg==='function'?msg(sv):msg;if(m)notify(k,m);commit(k);
+ if(k===cur&&MAP.id!==sv.map){$('admin').hidden=true;toMenu();loadMap(sv.map);}}
 $('badmin').onclick=openAdmin;$('padmin').onclick=openAdmin;
 $('cgod').onchange=e=>{CH.god=e.target.checked;};$('cgrav').onchange=e=>{CH.grav=e.target.checked?0.35:1;};$('cslow').onchange=e=>{CH.slow=e.target.checked;};
 $('cspd').oninput=e=>{CH.speed=+e.target.value;$('cspdv').textContent=CH.speed+'×';applyGear();};
 $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){selKey=b.dataset.k;renderAdmin();}});
-for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;sv.cash=Math.min(sv.cash+ +b.dataset.add,1e12);commit(selKey);};
-$('aset').addEventListener('submit',e=>{e.preventDefault();const act=(e.submitter&&e.submitter.dataset.act)||'give',v=Math.floor(+$('aamt').value),sv=tgtSave(selKey);if(!sv||!Number.isFinite(v)||v<0)return;
- sv.cash=act==='take'?Math.max(0,sv.cash-v):act==='set'?Math.min(v,1e12):Math.min(sv.cash+v,1e12);$('aamt').value='';commit(selKey);});
-function dropMap(sv,id){if(sv.map===id){sv.map='valley';if(selKey===cur&&MAP.id===id){$('admin').hidden=true;toMenu();loadMap('valley');}}}
-$('pgear').addEventListener('change',e=>{const id=e.target.dataset.own,sv=tgtSave(selKey);if(!id||!sv)return;
- if(e.target.checked){if(!sv.own.includes(id))sv.own.push(id);}else{sv.own=sv.own.filter(x=>x!==id);for(const g of['ski','board'])if(sv.eq[g]===id)sv.eq[g]=g+'0';dropMap(sv,id);}commit(selKey);});
-$('aunlock').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const it of[...GEAR.ski,...GEAR.board,...MAPS])if(!sv.own.includes(it.id))sv.own.push(it.id);commit(selKey);};
-$('atake').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;const m=sv.map;sv.own=BASE.slice();sv.eq={ski:'ski0',board:'board0'};if(m!=='valley')dropMap(sv,m);commit(selKey);};
-$('amax').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const u of UPG)sv[u.id]=u.cost.length;commit(selKey);};
-$('aclr').onclick=()=>{const sv=tgtSave(selKey);if(!sv)return;for(const u of UPG)sv[u.id]=0;commit(selKey);};
-$('pban').onclick=()=>{const k=selKey,u=ACC.users[k];if(!u||k===OWNER.key)return;u.banned=!u.banned;storeAcc();if(u.banned&&k===cur){$('admin').hidden=true;signOut();$('aerr2').textContent='That account has been banned.';}else renderAdmin();};
-let resetArm=false;$('areset').onclick=()=>{if(!resetArm){resetArm=true;$('areset').textContent='Click again to reset';setTimeout(()=>{resetArm=false;$('areset').textContent='Reset account';},4000);return;}
- resetArm=false;$('areset').textContent='Reset account';const k=selKey,u=ACC.users[k];if(!u)return;
- if(k===cur){const m=MAP.id;save=DEF();u.save=save;commit(k);if(m!=='valley'){$('admin').hidden=true;toMenu();loadMap('valley');}}else{u.save=DEF();commit(k);}};
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{const v=+b.dataset.add;adminEdit(selKey,sv=>{sv.cash=Math.min(sv.cash+v,1e12);},`An admin gave you ${money(v)}!`);};
+$('aset').addEventListener('submit',e=>{e.preventDefault();const act=(e.submitter&&e.submitter.dataset.act)||'give',v=Math.floor(+$('aamt').value);if(!Number.isFinite(v)||v<0)return;let before=0;
+ adminEdit(selKey,sv=>{before=sv.cash;sv.cash=act==='take'?Math.max(0,sv.cash-v):act==='set'?Math.min(v,1e12):Math.min(sv.cash+v,1e12);},
+  sv=>act==='take'?`An admin took ${money(before-sv.cash)} from you.`:act==='set'?`An admin set your money to ${money(sv.cash)}.`:`An admin gave you ${money(sv.cash-before)}!`);$('aamt').value='';});
+$('pgear').addEventListener('change',e=>{const id=e.target.dataset.own;if(!id)return;const on=e.target.checked;
+ adminEdit(selKey,sv=>{if(on){if(!sv.own.includes(id))sv.own.push(id);}else sv.own=sv.own.filter(x=>x!==id);},on?`An admin gave you ${nameOf(id)}!`:`An admin took away your ${nameOf(id)}.`);});
+$('aunlock').onclick=()=>adminEdit(selKey,sv=>{for(const it of[...GEAR.ski,...GEAR.board,...MAPS])if(!sv.own.includes(it.id))sv.own.push(it.id);},'An admin unlocked every ski, snowboard and map for you!');
+$('atake').onclick=()=>adminEdit(selKey,sv=>{sv.own=BASE.slice();},'An admin took away all your gear and maps.');
+$('amax').onclick=()=>adminEdit(selKey,sv=>{for(const u of UPG)sv[u.id]=u.cost.length;},'An admin maxed out your speed upgrades!');
+$('aclr').onclick=()=>adminEdit(selKey,sv=>{for(const u of UPG)sv[u.id]=0;},'An admin cleared your speed upgrades.');
+$('pban').onclick=()=>{const k=selKey,r=rows().find(x=>x.k===k);if(!r||r.owner)return;
+ if(CL.on){CL.players[k]={...CL.players[k],banned:!r.banned};CL.db.collection('players').doc(k).update({banned:!r.banned}).catch(adminErr);renderAdmin();return;}
+ const u=ACC.users[k];u.banned=!u.banned;storeAcc();if(u.banned&&k===cur){$('admin').hidden=true;signOut();$('aerr2').textContent='That account has been banned.';}else renderAdmin();};
+const arm=(id,label,armed,go)=>{let on=false;$(id).onclick=()=>{if(!on){on=true;$(id).textContent=armed();setTimeout(()=>{on=false;$(id).textContent=label;},4000);return;}on=false;$(id).textContent=label;go();};};
+arm('areset','Reset account',()=>'Click again to reset',()=>adminEdit(selKey,sv=>{const d=DEF();for(const k in d)sv[k]=d[k];},'An admin reset your account.'));
+arm('adel','Delete account',()=>'Click again to delete '+((rows().find(x=>x.k===selKey)||{}).name||''),()=>{const k=selKey,r=rows().find(x=>x.k===k);if(!r||r.owner)return;
+ if(CL.on){delete CL.players[k];CL.db.collection('players').doc(k).delete().catch(adminErr);selKey=meKey();renderAdmin();return;}
+ delete ACC.users[k];if(ACC.last===k)ACC.last='';storeAcc();if(k===cur){$('admin').hidden=true;cur='';signOut();}else{selKey=cur;renderAdmin();}});
 $('aclose').onclick=()=>{$('admin').hidden=true;};
+
+/* ---------- online accounts (Firebase) ---------- */
+const FBC={apiKey:"AIzaSyB-mX-j4GjuwESnH4Wmyx2zhPFasELfOTo",authDomain:"powder-line-e9467.firebaseapp.com",projectId:"powder-line-e9467",storageBucket:"powder-line-e9467.firebasestorage.app",messagingSenderId:"787514117506",appId:"1:787514117506:web:053412b9b3981fcce5d39b"};
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const CL={on:false,players:{},uid:null,ref:null,B:null,t:0,busy:false,unsub:null,unsubA:null};
+try{const inClaude=!!(window.claude&&typeof window.claude.use==='function');
+ if(window.firebase&&(window.__FORCE_CLOUD||(location.protocol==='https:'&&!inClaude))){firebase.initializeApp(FBC);CL.auth=firebase.auth();CL.db=firebase.firestore();CL.FV=firebase.firestore.FieldValue;CL.on=true;}}catch(e){console.warn('Firebase off',e);CL.on=false;}
+const emailOf=k=>k+'@powderline.game';
+function fbErr(e){const c=(e&&e.code)||'';
+ if(/email-already-in-use/.test(c))return'That username is taken. Pick another, or sign in if it’s yours.';
+ if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return'Wrong username or password.';
+ if(/weak-password/.test(c))return'Use a password of at least 6 characters.';
+ if(/operation-not-allowed/.test(c))return'Sign-up is switched off in Firebase (Authentication → Email/Password).';
+ if(/too-many-requests/.test(c))return'Too many tries. Wait a minute, then try again.';
+ if(/network-request-failed|unavailable/.test(c))return'Can’t reach the game server. Check your internet connection.';
+ if(/permission-denied/.test(c))return'The game server’s rules aren’t set up yet.';
+ if(/api-key/.test(c))return'The Firebase setup details are wrong.';
+ return'Something went wrong ('+(c||'unknown error')+'). Try again.';}
+function rebase(d){const B=CL.B||cleanSave(clone(d)),n=cleanSave(clone(d)),dc=save.cash-B.cash,dw=save.wax-B.wax,dt=save.tuck-B.tuck,add=save.own.filter(x=>!B.own.includes(x)),eq={},bc={};
+ for(const g of['ski','board'])if(save.eq[g]!==B.eq[g])eq[g]=save.eq[g];for(const k in save.best)if(save.best[k]!==B.best[k])bc[k]=save.best[k];const mc=save.map!==B.map?save.map:null;
+ CL.B=cleanSave(clone(d));n.cash=Math.max(0,n.cash+dc);n.wax=clamp(n.wax+dw,0,5);n.tuck=clamp(n.tuck+dt,0,5);for(const x of add)if(!n.own.includes(x))n.own.push(x);
+ Object.assign(n.eq,eq);Object.assign(n.best,bc);if(mc)n.map=mc;for(const g of['ski','board'])if(!n.own.includes(n.eq[g]))n.eq[g]=g+'0';if(!n.own.includes(n.map))n.map='valley';save=n;}
+function flushSync(){clearTimeout(CL.t);CL.t=0;if(!CL.on||!CL.ref||!CL.B)return;const B=CL.B,FV=CL.FV,up={seen:Date.now()};
+ if(save.cash!==B.cash)up.cash=FV.increment(save.cash-B.cash);if(save.wax!==B.wax)up.wax=FV.increment(save.wax-B.wax);if(save.tuck!==B.tuck)up.tuck=FV.increment(save.tuck-B.tuck);
+ const add=save.own.filter(x=>!B.own.includes(x));if(add.length)up.own=FV.arrayUnion(...add);
+ for(const g of['ski','board'])if(save.eq[g]!==B.eq[g])up['eq.'+g]=save.eq[g];if(save.map!==B.map)up.map=save.map;for(const k in save.best)if(save.best[k]!==B.best[k])up['best.'+k]=save.best[k];
+ CL.B=cleanSave(clone(save));CL.ref.update(up).catch(e=>console.warn('sync failed',e));}
+function scheduleSync(){if(!CL.t)CL.t=setTimeout(flushSync,1500);}
+addEventListener('pagehide',()=>{if(CL.on)flushSync();});
+function authErr(m){$('aerr2').textContent=m;$('auth').hidden=false;}
+function cloudLeave(){if(CL.unsub)CL.unsub();if(CL.unsubA)CL.unsubA();CL.unsub=CL.unsubA=null;CL.uid=null;CL.ref=null;CL.B=null;CL.players={};}
+async function kick(msg){cloudLeave();try{await CL.auth.signOut();}catch(e){}cur='';adminLogin=false;setAdmin();save=DEF();if(mode==='play')toMenu();$('fin').hidden=$('pause').hidden=$('shop').hidden=true;paused=false;setAuthMode('in');authErr(msg);}
+function newDoc(name,key){return{...DEF(),name,key,created:Date.now(),seen:Date.now(),banned:false,inbox:[]};}
+async function cloudEnter(user){const key=String(user.email||'').split('@')[0],ref=CL.db.collection('players').doc(user.uid);let snap;
+ try{snap=await ref.get();if(!snap.exists){if(key===OWNER.key){await ref.set(newDoc(OWNER.name,key));snap=await ref.get();}else return kick('This account has been deleted.');}}catch(e){return kick(fbErr(e));}
+ const d=snap.data();if(d.banned)return kick('That account has been banned.');
+ CL.uid=user.uid;CL.ref=ref;CL.B=cleanSave(clone(d));save=cleanSave(clone(d));cur=key;$('auth').hidden=true;$('who').textContent=d.name||key;
+ adminLogin=key===OWNER.key;setAdmin();applyGear();hudScore();updMenu();if(save.map!==MAP.id)loadMap(save.map);
+ if(Array.isArray(d.inbox)&&d.inbox.length){showNotice(d.inbox.map(m=>m.msg));ref.update({inbox:[]}).catch(()=>{});}
+ ref.update({seen:Date.now()}).catch(()=>{});
+ CL.unsub=ref.onSnapshot(s=>{if(s.metadata&&s.metadata.hasPendingWrites)return;if(!s.exists)return kick('This account has been deleted.');const x=s.data();if(x.banned)return kick('That account has been banned.');
+  rebase(x);applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();if(!$('admin').hidden)renderAdmin();
+  if(Array.isArray(x.inbox)&&x.inbox.length){showNotice(x.inbox.map(m=>m.msg));ref.update({inbox:[]}).catch(()=>{});}
+  if(mode!=='play'&&MAP.id!==save.map)loadMap(save.map);},e=>console.warn(e));
+ if(adminLogin)CL.unsubA=CL.db.collection('players').onSnapshot(qs=>{const p={};qs.forEach(doc=>{p[doc.id]=doc.data();});CL.players=p;if(!$('admin').hidden)renderAdmin();},e=>console.warn('player list',e));}
+async function cloudSubmit(name,key,pw){const A=CL.auth,email=emailOf(key);CL.busy=true;
+ try{await A.setPersistence($('stay').checked&&key!==OWNER.key?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);let cred;
+  if(authMode==='new'){if(key===OWNER.key)throw{code:'auth/email-already-in-use'};if(pw.length<6)throw{code:'auth/weak-password'};if(pw!==$('pw2').value){$('aerr2').textContent='The two passwords don’t match.';return;}
+   cred=await A.createUserWithEmailAndPassword(email,pw);await CL.db.collection('players').doc(cred.user.uid).set(newDoc(name,key));}
+  else if(key===OWNER.key){if(await hashPw(pw,OWNER.salt)!==OWNER.hash)throw{code:'auth/invalid-credential'};
+   try{cred=await A.signInWithEmailAndPassword(email,pw);}catch(e){if(/invalid-credential|user-not-found|invalid-login/.test(e.code||''))cred=await A.createUserWithEmailAndPassword(email,pw);else throw e;}}
+  else cred=await A.signInWithEmailAndPassword(email,pw);
+  $('pw').value='';$('pw2').value='';await cloudEnter(cred.user);}
+ finally{CL.busy=false;}}
+if(CL.on){$('authnote').textContent='Your account is saved online, so you can sign in on any device.';
+ CL.auth.onAuthStateChanged(u=>{if(CL.busy)return;if(u&&!CL.uid)cloudEnter(u);});}
 
 /* ---------- player accounts ---------- */
 const enc=t=>new TextEncoder().encode(t);
@@ -784,13 +866,14 @@ async function hashPw(pw,salt){try{if(crypto&&crypto.subtle){const k=await crypt
 let authMode='in';
 function setAuthMode(m){authMode=m;for(const b of document.querySelectorAll('#auth .tabs button'))b.classList.toggle('on',b.dataset.m===m);$('pw2w').hidden=m!=='new';$('asub').textContent=m==='new'?'Create account':'Sign in';$('pw').autocomplete=m==='new'?'new-password':'current-password';$('aerr2').textContent='';}
 for(const b of document.querySelectorAll('#auth .tabs button'))b.onclick=()=>setAuthMode(b.dataset.m);
-function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;u.seen=Date.now();ACC.last=key;storeAcc();$('auth').hidden=true;$('who').textContent=u.name;
+function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;u.seen=Date.now();ACC.last=key;const inbox=Array.isArray(u.inbox)?u.inbox:[];u.inbox=[];storeAcc();if(inbox.length)setTimeout(()=>showNotice(inbox.map(m=>m.msg)),50);$('auth').hidden=true;$('who').textContent=u.name;
  applyGear();hudScore();updMenu();if(save.map!==MAP.id)loadMap(save.map);}
-function signOut(){persist();cur='';adminLogin=false;setAdmin();ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
+function signOut(){if(CL.on&&CL.uid){flushSync();cloudLeave();CL.auth.signOut().catch(()=>{});}persist();cur='';adminLogin=false;setAdmin();ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
  if(mode==='play')toMenu();$('pw').value='';$('pw2').value='';setAuthMode('in');$('auth').hidden=false;}
 $('aform').addEventListener('submit',async e=>{e.preventDefault();const name=$('un').value.trim(),key=name.toLowerCase(),pw=$('pw').value,err=$('aerr2');err.textContent='';
  if(!/^[A-Za-z0-9_-]{3,16}$/.test(name)){err.textContent='Usernames are 3 to 16 letters, numbers, _ or -.';return;}
  const btn=$('asub');btn.disabled=true;
+ if(CL.on){try{await cloudSubmit(name,key,pw);}catch(e2){if(/network-request-failed/.test(e2&&e2.code||'')&&!CL.uid){CL.on=false;$('authnote').textContent='The online server can’t be reached, so accounts are saved in this browser for now.';err.textContent='Couldn’t reach the online server. Press the button again to use this browser instead.';}else err.textContent=fbErr(e2);}finally{btn.disabled=false;}return;}
  try{if(authMode==='new'){if(ACC.users[key]||key===OWNER.key){err.textContent='That username is taken. Pick another, or sign in if it’s yours.';return;}
    if(pw.length<6){err.textContent='Use a password of at least 6 characters.';return;}if(pw!==$('pw2').value){err.textContent='The two passwords don’t match.';return;}
    const salt=Array.from(crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(4)):[Math.random()*1e9|0],x=>x.toString(36)).join('');
@@ -802,7 +885,7 @@ $('aform').addEventListener('submit',async e=>{e.preventDefault();const name=$('
   ACC.stay=key===OWNER.key?false:$('stay').checked;$('pw').value='';$('pw2').value='';signIn(key);}
  finally{btn.disabled=false;}});
 $('signout').onclick=signOut;
-{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last]&&!ACC.users[ACC.last].banned&&ACC.last!==OWNER.key)setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
+if(CL.on)setAuthMode('in');else{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last]&&!ACC.users[ACC.last].banned&&ACC.last!==OWNER.key)setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
 
 /* ---------- loop ---------- */
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();curFov=0;}
