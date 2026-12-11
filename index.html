@@ -74,12 +74,14 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
 .buy{margin-top:auto;background:rgba(255,255,255,.12);font-weight:600;padding:0 12px;white-space:nowrap}
 .buy.go2{background:var(--bib);color:#fff}.buy.on{background:transparent;border:1px solid rgba(255,255,255,.25);color:#b9cde2}
 .buy:disabled{cursor:default}
-#admin{z-index:8}
+#admin{z-index:8}#auth{z-index:9}
+#auth .lbl{margin-top:12px}#auth .tog{margin-top:6px}
+.acct{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#c9dbee}.acct .small{display:inline-block;margin:0}
 #admin .row{margin-bottom:10px}
 .small{display:block;margin:10px auto 0;min-height:36px;padding:0 14px;font-size:13px;background:transparent;color:#9fb6cc}
 .lbl{display:block;font-weight:600;margin-bottom:6px}
-#admin input[type=password],#admin input[type=number]{font:16px Barlow,sans-serif;color:var(--snow);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:0 12px;min-height:44px;width:100%}
-#admin input:focus-visible{outline:3px solid var(--bib);outline-offset:1px}
+#admin input[type=number],#auth input[type=text],#auth input[type=password]{font:16px Barlow,sans-serif;color:var(--snow);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:0 12px;min-height:44px;width:100%}
+#admin input:focus-visible,#auth input:focus-visible{outline:3px solid var(--bib);outline-offset:1px}
 .err{color:#ffb4a1;min-height:1.5em;margin:6px 0}
 .ah{font:800 22px/1 "Barlow Condensed",sans-serif;margin:16px 0 8px}.ah small{font:400 13px Barlow,sans-serif;color:#9fb6cc}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}.tog input[type=checkbox]{width:22px;height:22px;accent-color:var(--bib)}.tog input[type=range]{flex:1;accent-color:var(--bib)}
@@ -106,7 +108,7 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
    <span><kbd>C</kbd> <kbd>R</kbd> <kbd>P</kbd></span><span>Helmet cam · restart · pause</span>
   </div>
   <button id="go" class="go" disabled>Building the mountain…</button>
-  <button class="ghost small" id="badmin">Admin</button>
+  <div class="acct"><span>Signed in as <b id="who"></b></span><button class="ghost small" id="signout">Sign out</button><button class="ghost small" id="badmin" hidden>Admin</button></div>
   <p class="note">Land with your gear under you, flips rounded off and your spin facing down the hill. Touch controls appear on phones and tablets.</p>
  </div>
 </div>
@@ -160,7 +162,7 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
  <div class="tools"><button id="bcam">Helmet cam</button><button id="bsnd">Sound on</button><button id="bpause">Pause</button></div>
 </div>
 
-<div id="pause" class="ov" hidden><div class="panel"><h1>Paused</h1><p class="lede" id="pinfo"></p><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="restart">Restart run</button><button class="ghost" id="pshop">Shop</button><button class="ghost" id="padmin">Admin</button><button class="ghost" id="tomenu">Main menu</button></div></div></div>
+<div id="pause" class="ov" hidden><div class="panel"><h1>Paused</h1><p class="lede" id="pinfo"></p><div class="row"><button class="go" id="resume">Resume</button><button class="ghost" id="restart">Restart run</button><button class="ghost" id="pshop">Shop</button><button class="ghost" id="padmin" hidden>Admin</button><button class="ghost" id="tomenu">Main menu</button></div></div></div>
 
 <div id="fin" class="ov" hidden><div class="panel"><h1>Run <em>complete</em></h1><p class="lede" id="finbest"></p><div class="stats" id="finstats"></div><div class="row"><button class="go" id="again">Ride again</button><button class="ghost" id="fshop">Shop</button><button class="ghost" id="swap">Main menu</button></div></div></div>
 
@@ -169,10 +171,25 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
  <div class="sgrid" id="sgrid"></div><button class="go" id="sclose">Done</button>
  <p class="note">Earn money with every trick you land (bigger tricks and combos pay more) plus a bonus at the finish. Your money and unlocks are saved in this browser.</p></div></div>
 
+<div id="auth" class="ov"><div class="panel">
+ <h1>Powder <em>line</em></h1>
+ <p class="lede">Sign in to keep your money, gear and best scores.</p>
+ <div class="tabs" role="tablist"><button type="button" data-m="in" class="on">Sign in</button><button type="button" data-m="new">Create account</button></div>
+ <form id="aform" novalidate>
+  <label class="lbl" for="un">Username</label><input id="un" type="text" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
+  <label class="lbl" for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div id="pw2w" hidden><label class="lbl" for="pw2">Confirm password</label><input id="pw2" type="password" autocomplete="new-password"></div>
+  <label class="tog"><input type="checkbox" id="stay"> Stay signed in on this device</label>
+  <p class="err" id="aerr2" role="alert"></p>
+  <button class="go" id="asub">Sign in</button>
+ </form>
+ <p class="note">Accounts are saved in this browser, so each person on this device gets their own progress.</p>
+</div></div>
+
 <div id="admin" class="ov" hidden><div class="panel">
  <h1>Admin</h1>
- <form id="alock"><label class="lbl" for="apw">Passcode</label><input id="apw" type="password" autocomplete="off" spellcheck="false"><p id="aerr" class="err" role="alert"></p><div class="row"><button class="go">Unlock</button><button type="button" class="ghost" id="acancel">Cancel</button></div></form>
- <div id="apanel" hidden>
+ <div>
+  <p class="note" style="margin:0 0 10px">Only you see this panel: it checks that you own this page. Changes apply to the signed-in player <b id="aacct"></b>.</p>
   <div class="mapline"><span>Wallet</span><b class="money" id="acash">$0</b></div>
   <div class="row"><button class="ghost" data-add="10000">+$10,000</button><button class="ghost" data-add="100000">+$100,000</button><button class="ghost" data-add="1000000">+$1,000,000</button></div>
   <form id="aset" class="row"><input id="aamt" type="number" min="0" step="1" inputmode="numeric" placeholder="Exact amount" aria-label="Exact amount"><button class="ghost">Set money</button></form>
@@ -182,7 +199,7 @@ button:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
   <label class="tog"><input type="checkbox" id="cgrav"> Moon gravity: much bigger air</label>
   <label class="tog"><input type="checkbox" id="cslow"> Slow motion</label>
   <label class="tog">Speed boost <input type="range" id="cspd" min="1" max="3" step="0.25" value="1"> <b id="cspdv">1×</b></label>
-  <div class="row"><button class="ghost" id="areset">Reset all progress</button><button class="ghost" id="alockbtn">Lock panel</button></div>
+  <div class="row"><button class="ghost" id="areset">Reset this account’s progress</button></div>
   <button class="go" id="aclose">Done</button>
  </div>
 </div></div>
@@ -217,9 +234,12 @@ const GEAR={ski:[
  {id:'board4',name:'Team rider',price:12000,st:[4,5,5,4],col:0xffd60a,desc:'Top speed and top tricks.'}]};
 const UPG=[{id:'wax',name:'Base wax',desc:'Less friction and air drag. Raises your top speed.',cost:[600,1400,2800,5000,8000]},
  {id:'tuck',name:'Tuck training',desc:'Stronger legs: faster acceleration and a harder push.',cost:[500,1200,2400,4500,7500]}];
-let save={cash:0,own:['ski0','board0','valley'],eq:{ski:'ski0',board:'board0'},wax:0,tuck:0,map:'valley'};
-try{const v=JSON.parse(localStorage.getItem('powderline-save'));if(v&&typeof v==='object'){save={...save,...v,eq:{...save.eq,...(v.eq||{})}};if(!Array.isArray(save.own))save.own=['ski0','board0','valley'];save.cash=Math.max(0,+save.cash||0);save.wax=clamp(+save.wax||0,0,5);save.tuck=clamp(+save.tuck||0,0,5);}}catch(e){}
-function persist(){try{localStorage.setItem('powderline-save',JSON.stringify(save));}catch(e){}}
+const DEF=()=>({cash:0,own:['ski0','board0','valley'],eq:{ski:'ski0',board:'board0'},wax:0,tuck:0,map:'valley',best:{}});
+function cleanSave(v){const d=DEF();if(!v||typeof v!=='object')return d;const o={...d,...v,eq:{...d.eq,...(v.eq||{})}};if(!Array.isArray(o.own))o.own=d.own.slice();o.cash=Math.max(0,+o.cash||0);o.wax=clamp(+o.wax||0,0,5);o.tuck=clamp(+o.tuck||0,0,5);if(!o.best||typeof o.best!=='object')o.best={};return o;}
+let save=DEF(),cur='',ACC={users:{},last:'',stay:false};
+try{const a=JSON.parse(localStorage.getItem('powderline-accounts'));if(a&&a.users&&typeof a.users==='object')ACC={users:a.users,last:a.last||'',stay:!!a.stay};}catch(e){}
+function storeAcc(){try{localStorage.setItem('powderline-accounts',JSON.stringify(ACC));}catch(e){}}
+function persist(){if(!cur||!ACC.users[cur])return;ACC.users[cur].save=save;storeAcc();}
 let MAP=MAPS.find(m=>m.id===save.map)||MAPS[0],L=MAP.L,TW=MAP.TW;
 let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -625,7 +645,7 @@ function hud(){const sp=S.vel.length(),d=-S.pos.z;S.topSpeed=Math.max(S.topSpeed
  $('alt').textContent=`Alt ${Math.round(2900+S.pos.y).toLocaleString()} m`;}
 function updTicks(){$('ticks').innerHTML=jumps.map(j=>`<i style="left:${(j.d/L*100).toFixed(2)}%"></i>`).join('');}
 let msgT=0;function msg(a,b){const el=$('msg');el.textContent=a||'';if(a&&b){const s=document.createElement('small');s.textContent=b;el.appendChild(s);}}
-function showFin(){if(mode!=='play')return;const bonus=200+(S.crashes?0:300)+Math.round(MAP.L/20);S.earn+=bonus;save.cash+=bonus;persist();hudScore();let best=0;try{best=+localStorage.getItem('powderline-'+MAP.id+'-'+gear)||0;if(S.score>best)localStorage.setItem('powderline-'+MAP.id+'-'+gear,S.score);}catch(e){}
+function showFin(){if(mode!=='play')return;const bonus=200+(S.crashes?0:300)+Math.round(MAP.L/20);S.earn+=bonus;save.cash+=bonus;persist();hudScore();const bk=MAP.id+'-'+gear,best=+save.best[bk]||0;if(S.score>best){save.best[bk]=Math.round(S.score);persist();}
  const st=[[fmt(S.time),'Run time'],[Math.round(S.score).toLocaleString(),'Score'],[S.tricks,'Tricks landed'],[Math.round(S.topSpeed*3.6)+' km/h','Top speed'],[S.maxAir.toFixed(1)+' s','Longest air'],[S.crashes,'Crashes'],['$'+S.earn.toLocaleString(),'Money earned'],['$'+save.cash.toLocaleString(),'Wallet']];
  $('finstats').innerHTML=st.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
  $('finbest').textContent=`Finish bonus $${bonus.toLocaleString()}${S.crashes?'':' (includes $300 for a crash-free run)'}. `+(S.best?`Best trick: ${S.best} for ${S.bestPts.toLocaleString()}. `:'')+(S.score>best?(best?'New personal best on '+(gear==='ski'?'skis':'the board')+'!':''):`Personal best on ${gear==='ski'?'skis':'the board'}: ${best.toLocaleString()}.`);
@@ -651,7 +671,7 @@ $('again').onclick=()=>{reset();};$('swap').onclick=()=>{toMenu();};
 function setGear(g){gear=g;for(const b of document.querySelectorAll('.gear')){const on=b.dataset.g===g;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);}for(const k in ribs)for(const r of ribs[k])r.m.visible=k===g;applyGear();pose(0.3,0);updMenu();}
 for(const b of document.querySelectorAll('.gear'))b.onclick=()=>setGear(b.dataset.g);
 function toMenu(){mode='menu';$('menu').hidden=false;$('hud').hidden=true;$('fin').hidden=true;reset();}
-$('go').onclick=()=>{audioInit();mode='play';$('menu').hidden=true;$('hud').hidden=false;$('touch').hidden=!touchy;reset();
+$('go').onclick=()=>{if(!cur){$('auth').hidden=false;return;}audioInit();mode='play';$('menu').hidden=true;$('hud').hidden=false;$('touch').hidden=!touchy;reset();
  fwd0(S.yaw,hdir);camPos.copy(S.pos).addScaledVector(hdir,-6).add(new V3(0,2.5,0));$('hint').style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$('hint').style.opacity=0,9000);$('c').focus?.();};
 
 /* ---------- economy, gear, maps ---------- */
@@ -679,7 +699,7 @@ function btn(state,price,act,id){const can=save.cash>=price;
  if(state==='own')return`<button class="buy" data-a="${act}" data-id="${id}">${act==='ride'?'Ride this map':'Equip'}</button>`;
  if(state==='max')return`<button class="buy on" disabled>Maxed out</button>`;
  return`<button class="buy${can?' go2':''}" data-a="buy" data-id="${id}" ${can?'':'disabled'}>${can?'Buy':'Need'} $${price.toLocaleString()}</button>`;}
-function renderShop(){$('scash').textContent='$'+save.cash.toLocaleString();for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.t===shopTab);
+function renderShop(){$('scash').textContent='$'+save.cash.toLocaleString();for(const b of document.querySelectorAll('#shop .tabs button'))b.classList.toggle('on',b.dataset.t===shopTab);
  let h='';
  if(shopTab==='upg')h=UPG.map(u=>{const lv=save[u.id],max=lv>=u.cost.length;return`<div class="card"><div class="sw upg">${'<i class="pip on"></i>'.repeat(lv)}${'<i class="pip"></i>'.repeat(u.cost.length-lv)}</div><h3>${u.name}</h3><p>${u.desc}</p><p class="lv">Level ${lv} of ${u.cost.length}</p>${max?btn('max'):btn('',u.cost[lv],'',u.id)}</div>`;}).join('');
  else if(shopTab==='map')h=MAPS.map(m=>{const own=save.own.includes(m.id),on=m.id===MAP.id;const c=x=>`rgb(${x.map(v=>Math.round(Math.pow(v,1/2.2)*255)).join(',')})`;
@@ -695,26 +715,50 @@ $('sgrid').addEventListener('click',e=>{const b=e.target.closest('button[data-a]
  else if(a==='equip'&&gk){save.eq[gk]=id;persist();applyGear();updMenu();}
  else if(a==='ride'&&mp){$('shop').hidden=true;$('pause').hidden=true;paused=false;$('fin').hidden=true;mode='menu';$('menu').hidden=false;$('hud').hidden=true;loadMap(id);return;}
  renderShop();});
-for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{shopTab=b.dataset.t;renderShop();};
+for(const b of document.querySelectorAll('#shop .tabs button'))b.onclick=()=>{shopTab=b.dataset.t;renderShop();};
 $('sclose').onclick=()=>{$('shop').hidden=true;};
 $('bshop').onclick=openShop;$('pshop').onclick=openShop;$('fshop').onclick=openShop;
 
-/* ---------- admin ---------- */
-const CH={god:false,grav:1,slow:false,speed:1};let adminOpen=false;
-const h53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0);};
-function adminSync(){$('acash').textContent='$'+save.cash.toLocaleString();persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}
-function openAdmin(){$('admin').hidden=false;$('alock').hidden=adminOpen;$('apanel').hidden=!adminOpen;$('aerr').textContent='';if(adminOpen)adminSync();else{$('apw').value='';setTimeout(()=>$('apw').focus(),50);}}
+/* ---------- admin (owner only) ---------- */
+const CH={god:false,grav:1,slow:false,speed:1};let isAdmin=false;
+(async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const u=await claude.use('user');if(u&&await u.isOwner()){isAdmin=true;$('badmin').hidden=false;$('padmin').hidden=false;}}catch(e){}})();
+function adminSync(){$('acash').textContent='$'+save.cash.toLocaleString();$('aacct').textContent=cur?ACC.users[cur].name:'nobody';persist();applyGear();hudScore();updMenu();if(!$('shop').hidden)renderShop();}
+function openAdmin(){if(!isAdmin)return;$('admin').hidden=false;adminSync();}
 $('badmin').onclick=openAdmin;$('padmin').onclick=openAdmin;
-$('alock').addEventListener('submit',e=>{e.preventDefault();if(h53($('apw').value,7)===2983872962796463){adminOpen=true;openAdmin();}else{$('aerr').textContent='Wrong passcode.';$('apw').select();}});
 for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{save.cash+=+b.dataset.add;adminSync();};
 $('aset').addEventListener('submit',e=>{e.preventDefault();const v=Math.floor(+$('aamt').value);if(Number.isFinite(v)&&v>=0){save.cash=Math.min(v,1e12);adminSync();$('aamt').value='';}});
 $('aunlock').onclick=()=>{for(const it of[...GEAR.ski,...GEAR.board,...MAPS])if(!save.own.includes(it.id))save.own.push(it.id);adminSync();$('aunlock').textContent='Everything unlocked';};
 $('amax').onclick=()=>{for(const u of UPG)save[u.id]=u.cost.length;adminSync();$('amax').textContent='Upgrades maxed';};
 $('cgod').onchange=e=>{CH.god=e.target.checked;};$('cgrav').onchange=e=>{CH.grav=e.target.checked?0.35:1;};$('cslow').onchange=e=>{CH.slow=e.target.checked;};
 $('cspd').oninput=e=>{CH.speed=+e.target.value;$('cspdv').textContent=CH.speed+'×';applyGear();};
-let resetArm=false;$('areset').onclick=()=>{if(!resetArm){resetArm=true;$('areset').textContent='Click again to erase everything';setTimeout(()=>{resetArm=false;$('areset').textContent='Reset all progress';},4000);return;}
- resetArm=false;$('areset').textContent='Progress reset';save={cash:0,own:['ski0','board0','valley'],eq:{ski:'ski0',board:'board0'},wax:0,tuck:0,map:'valley'};adminSync();if(MAP.id!=='valley'){$('admin').hidden=true;toMenu();loadMap('valley');}};
-$('acancel').onclick=()=>{$('admin').hidden=true;};$('alockbtn').onclick=()=>{adminOpen=false;openAdmin();};$('aclose').onclick=()=>{$('admin').hidden=true;$('aunlock').textContent='Unlock all gear and maps';$('amax').textContent='Max all upgrades';};
+let resetArm=false;$('areset').onclick=()=>{if(!resetArm){resetArm=true;$('areset').textContent='Click again to erase this account’s progress';setTimeout(()=>{resetArm=false;$('areset').textContent='Reset this account’s progress';},4000);return;}
+ resetArm=false;$('areset').textContent='Progress reset';save=DEF();adminSync();if(MAP.id!=='valley'){$('admin').hidden=true;toMenu();loadMap('valley');}};
+$('aclose').onclick=()=>{$('admin').hidden=true;$('aunlock').textContent='Unlock all gear and maps';$('amax').textContent='Max all upgrades';};
+
+/* ---------- player accounts ---------- */
+const enc=t=>new TextEncoder().encode(t);
+async function hashPw(pw,salt){try{if(crypto&&crypto.subtle){const k=await crypto.subtle.importKey('raw',enc(pw),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc(salt),iterations:120000,hash:'SHA-256'},k,256);return[...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');}}catch(e){}
+ let h=2166136261;const t=salt+'|'+pw;for(let r=0;r<2000;r++)for(let i=0;i<t.length;i++){h^=t.charCodeAt(i)+r;h=Math.imul(h,16777619);}return'f'+(h>>>0).toString(16);}
+let authMode='in';
+function setAuthMode(m){authMode=m;for(const b of document.querySelectorAll('#auth .tabs button'))b.classList.toggle('on',b.dataset.m===m);$('pw2w').hidden=m!=='new';$('asub').textContent=m==='new'?'Create account':'Sign in';$('pw').autocomplete=m==='new'?'new-password':'current-password';$('aerr2').textContent='';}
+for(const b of document.querySelectorAll('#auth .tabs button'))b.onclick=()=>setAuthMode(b.dataset.m);
+function signIn(key){cur=key;const u=ACC.users[key];save=cleanSave(u.save);u.save=save;ACC.last=key;storeAcc();$('auth').hidden=true;$('who').textContent=u.name;
+ applyGear();hudScore();updMenu();if(save.map!==MAP.id)loadMap(save.map);}
+function signOut(){persist();cur='';ACC.stay=false;storeAcc();save=DEF();$('fin').hidden=true;$('pause').hidden=true;paused=false;$('shop').hidden=true;$('admin').hidden=true;
+ if(mode==='play')toMenu();$('pw').value='';$('pw2').value='';setAuthMode('in');$('auth').hidden=false;}
+$('aform').addEventListener('submit',async e=>{e.preventDefault();const name=$('un').value.trim(),key=name.toLowerCase(),pw=$('pw').value,err=$('aerr2');err.textContent='';
+ if(!/^[A-Za-z0-9_-]{3,16}$/.test(name)){err.textContent='Usernames are 3 to 16 letters, numbers, _ or -.';return;}
+ const btn=$('asub');btn.disabled=true;
+ try{if(authMode==='new'){if(ACC.users[key]){err.textContent='That username is taken on this device. Pick another or sign in.';return;}
+   if(pw.length<6){err.textContent='Use a password of at least 6 characters.';return;}if(pw!==$('pw2').value){err.textContent='The two passwords don’t match.';return;}
+   const salt=Array.from(crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(4)):[Math.random()*1e9|0],x=>x.toString(36)).join('');
+   let start=DEF();if(!Object.keys(ACC.users).length){try{const old=JSON.parse(localStorage.getItem('powderline-save'));if(old)start=cleanSave(old);}catch(e2){}}
+   ACC.users[key]={name,salt,hash:await hashPw(pw,salt),save:start,created:Date.now()};}
+  else{const u=ACC.users[key];if(!u||await hashPw(pw,u.salt)!==u.hash){err.textContent='Wrong username or password.';return;}}
+  ACC.stay=$('stay').checked;$('pw').value='';$('pw2').value='';signIn(key);}
+ finally{btn.disabled=false;}});
+$('signout').onclick=signOut;
+{const keys=Object.keys(ACC.users);if(ACC.stay&&ACC.users[ACC.last])setTimeout(()=>signIn(ACC.last),0);else{setAuthMode(keys.length?'in':'new');if(ACC.users[ACC.last])$('un').value=ACC.users[ACC.last].name;}}
 
 /* ---------- loop ---------- */
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();curFov=0;}

@@ -29,4 +29,5 @@ On rails and boxes, hold `A`/`D` to slide sideways and `W`/`S` to press, and pop
 - Trick naming and scoring with combos, switch tricks, and doubles and triples
 - Shop with speed upgrades and five ski and five snowboard models, each with its own stats
 - Chase cam and helmet cam, snow spray, tracks in the snow, wind and edge sounds
-- Progress is saved in the browser's local storage
+- Player accounts with a username and password. Each account keeps its own money, gear and best scores, saved in that browser
+- An owner-only admin panel. It appears only when the game runs as a Claude artifact owned by you, so it never shows on GitHub Pages
